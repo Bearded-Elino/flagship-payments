@@ -84,4 +84,68 @@ public class LedgerServiceTests
         Assert.Equal((10_000L, 10_000L), await LedgerTestHost.GetStateAsync(p, a));
         Assert.Equal((10_000L, 10_000L), await LedgerTestHost.GetStateAsync(p, b));
     }
+
+    [Fact]
+    public async Task Created_account_starts_with_zero_balance_and_normalised_currency()
+    {
+        var p = await LedgerTestHost.GetAsync();
+        await using var scope = p.CreateAsyncScope();
+        var ledger = scope.ServiceProvider.GetRequiredService<ILedgerService>();
+
+        var account = await ledger.CreateAccountAsync(new CreateAccountCommand("owner-1", "ngn"));
+        var balance = await ledger.GetBalanceAsync(account.AccountId);
+
+        Assert.Equal("NGN", balance.Currency);
+        Assert.Equal(0, balance.Balance);
+    }
+
+    [Fact]
+    public async Task Balance_of_unknown_account_throws()
+    {
+        var p = await LedgerTestHost.GetAsync();
+        await using var scope = p.CreateAsyncScope();
+        var ledger = scope.ServiceProvider.GetRequiredService<ILedgerService>();
+
+        await Assert.ThrowsAsync<AccountNotFoundException>(() => ledger.GetBalanceAsync(Guid.NewGuid()));
+    }
+
+    [Fact]
+    public async Task Account_with_invalid_currency_is_rejected()
+    {
+        var p = await LedgerTestHost.GetAsync();
+        await using var scope = p.CreateAsyncScope();
+        var ledger = scope.ServiceProvider.GetRequiredService<ILedgerService>();
+
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            ledger.CreateAccountAsync(new CreateAccountCommand("owner-2", "NAIRA")));
+    }
+
+    [Fact]
+    public async Task Transaction_can_be_found_by_reference()
+    {
+        var p = await LedgerTestHost.GetAsync();
+        var from = await LedgerTestHost.CreateFundedAccountAsync(p, 1_000);
+        var to = await LedgerTestHost.CreateAccountAsync(p);
+        var reference = $"ref-{Guid.NewGuid()}";
+
+        await using var scope = p.CreateAsyncScope();
+        var ledger = scope.ServiceProvider.GetRequiredService<ILedgerService>();
+        var posted = await ledger.PostTransferAsync(new PostTransferCommand(from, to, 100, "NGN", reference));
+
+        Assert.Equal(posted.TransactionId, await ledger.FindTransactionByReferenceAsync(reference));
+        Assert.Null(await ledger.FindTransactionByReferenceAsync("does-not-exist"));
+    }
+
+    [Fact]
+    public async Task Transfer_between_different_currencies_is_rejected()
+    {
+        var p = await LedgerTestHost.GetAsync();
+        var from = await LedgerTestHost.CreateFundedAccountAsync(p, 1_000);
+        await using var scope = p.CreateAsyncScope();
+        var ledger = scope.ServiceProvider.GetRequiredService<ILedgerService>();
+        var usd = await ledger.CreateAccountAsync(new CreateAccountCommand("usd-owner", "USD"));
+
+        await Assert.ThrowsAsync<CurrencyMismatchException>(() => ledger.PostTransferAsync(
+            new PostTransferCommand(from, usd.AccountId, 100, "NGN", $"ref-{Guid.NewGuid()}")));
+    }
 }

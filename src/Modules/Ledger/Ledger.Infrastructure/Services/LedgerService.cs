@@ -26,8 +26,8 @@ namespace Ledger.Infrastructure.Services
 
             var from = accounts[cmd.FromAccountId];
             var to = accounts[cmd.ToAccountId];
-            if (from.Currency != cmd.Currency || to.Currency != cmd.Currency)
-                throw new InvalidOperationException("Currency mismatch.");
+            if (from.Currency != cmd.Currency) throw new CurrencyMismatchException(from.Id, cmd.Currency);
+            if (to.Currency != cmd.Currency) throw new CurrencyMismatchException(to.Id, cmd.Currency);
 
             from.Apply(-cmd.Amount);   // throws InsufficientFundsException if it would overdraw
             to.Apply(cmd.Amount);
@@ -50,6 +50,39 @@ namespace Ledger.Infrastructure.Services
             }
 
             return new TransferResult(txn.Id);
+        }
+
+    public async Task<AccountInfo> CreateAccountAsync(CreateAccountCommand cmd, CancellationToken ct = default)
+        {
+            if (string.IsNullOrWhiteSpace(cmd.OwnerRef))
+                throw new ArgumentException("OwnerRef is required.", nameof(cmd));
+            if (cmd.Currency is not { Length: 3 })
+                throw new ArgumentException("Currency must be a 3-letter code.", nameof(cmd));
+
+            var account = Account.Open(cmd.OwnerRef.Trim(), cmd.Currency.ToUpperInvariant(), cmd.IsSystem);
+            db.Accounts.Add(account);
+            await db.SaveChangesAsync(ct);
+
+            return new AccountInfo(account.Id, account.OwnerRef, account.Currency);
+        }
+
+        public async Task<AccountBalance> GetBalanceAsync(Guid accountId, CancellationToken ct = default)
+        {
+            return await db.Accounts
+                       .AsNoTracking()
+                       .Where(a => a.Id == accountId)
+                       .Select(a => new AccountBalance(a.Id, a.Currency, a.Balance))
+                       .SingleOrDefaultAsync(ct)
+                   ?? throw new AccountNotFoundException(accountId);
+        }
+
+        public async Task<Guid?> FindTransactionByReferenceAsync(string reference, CancellationToken ct = default)
+        {
+            return await db.Transactions
+                .AsNoTracking()
+                .Where(t => t.Reference == reference)
+                .Select(t => (Guid?)t.Id)
+                .SingleOrDefaultAsync(ct);
         }
     }
 }
