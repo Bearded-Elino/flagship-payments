@@ -20,6 +20,9 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Modules\Payments\Payments.Core\Payments.Core.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Payments\Payments.Infrastructure\Payments.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Payments\Payments.Contracts\Payments.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Ledger\Ledger.Contracts\Ledger.Contracts.csproj" />
   </ItemGroup>
 
 </Project>

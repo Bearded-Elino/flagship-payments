@@ -13,10 +13,10 @@
     <Project Path="src/Modules/Payments/Payments.Contracts/Payments.Contracts.csproj" />
     <Project Path="src/Modules/Payments/Payments.Core/Payments.Core.csproj" />
     <Project Path="src/Modules/Payments/Payments.Infrastructure/Payments.Infrastructure.csproj" />
-    <Project Path="tests/Payments.Tests/Payments.Tests.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Architecture.Tests/Architecture.Tests.csproj" />
     <Project Path="tests/Ledger.Tests/Ledger.Tests.csproj" />
+    <Project Path="tests/Payments.Tests/Payments.Tests.csproj" />
   </Folder>
 </Solution>

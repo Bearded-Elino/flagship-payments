@@ -2,7 +2,6 @@
 using Payments.Core;
 using Payments.Core.Domain;
 
-
 namespace Payments.Infrastructure.Data;
 
 internal sealed class PaymentDbContext(DbContextOptions<PaymentDbContext> options) : DbContext(options)
@@ -18,6 +17,7 @@ internal sealed class PaymentDbContext(DbContextOptions<PaymentDbContext> option
         {
             e.ToTable("transfers");
             e.HasKey(x => x.Id);
+            e.Property(x => x.Id).ValueGeneratedNever();          // <-- NEW
             e.Property(x => x.Currency).HasMaxLength(3);
             e.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
             e.Property(x => x.FailureReason).HasMaxLength(500);
@@ -35,6 +35,7 @@ internal sealed class PaymentDbContext(DbContextOptions<PaymentDbContext> option
         {
             e.ToTable("transfer_status_history");
             e.HasKey(x => x.Id);
+            e.Property(x => x.Id).ValueGeneratedNever();          // <-- NEW
             e.Property(x => x.FromStatus).HasConversion<string>().HasMaxLength(20);
             e.Property(x => x.ToStatus).HasConversion<string>().HasMaxLength(20);
             e.Property(x => x.Reason).HasMaxLength(500);

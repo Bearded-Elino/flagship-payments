@@ -119,9 +119,12 @@ internal sealed class PaymentsService(
         }
         catch (DbUpdateConcurrencyException)
         {
-            // Someone else (the recovery job, or a retry) finished this transfer first.
+            // Someone else (the recovery job, or a retry) may have finished this transfer first.
             db.ChangeTracker.Clear();
-            return await db.Transfers.AsNoTracking().SingleAsync(t => t.Id == transfer.Id, ct);
+            var current = await db.Transfers.AsNoTracking().SingleAsync(t => t.Id == transfer.Id, ct);
+            if (current.Status == TransferStatus.Initiated)
+                throw;   // we didn't lose a race, so something is genuinely wrong
+            return current;
         }
     }
 

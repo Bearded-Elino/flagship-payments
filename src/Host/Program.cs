@@ -2,9 +2,9 @@ using Ledger.Contracts;
 using Ledger.Contracts.Interfaces;
 using Ledger.Infrastructure.Modules;
 using Microsoft.AspNetCore.Mvc;
+using Payments.Contracts;
 using Payments.Contracts.Interfaces;
 using Payments.Infrastructure.Modules;
-
 
 var builder = WebApplication.CreateBuilder(args);
 
